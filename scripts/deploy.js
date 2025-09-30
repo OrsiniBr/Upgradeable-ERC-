@@ -51,7 +51,7 @@ async function deployDiamond () {
 
   // deploy Diamond and Mint using delegatecall in the Diamond.sol constructor
   const Diamond = await ethers.getContractFactory('Diamond')
-  const diamond = await Diamond.deploy(contractOwner.address, diamondCutFacet.address, "Black Adams Cass", "BAC", 18, 1000000, cut[2].facetAddress, "0x40c10f19000000000000000000000000617cd3db0cbf26f323d5b72975c5311343e0911500000000000000000000000000000000000000000000000000000000000f4240")
+  const diamond = await Diamond.deploy(contractOwner.address, diamondCutFacet.address, "Orsini Bin Laden", "OBL", 18, 1000000, cut[2].facetAddress, "0x40c10f19000000000000000000000000617cd3db0cbf26f323d5b72975c5311343e0911500000000000000000000000000000000000000000000000000000000000f4240")
   await diamond.deployed()
   console.log('Diamond deployed:', diamond.address)
 
