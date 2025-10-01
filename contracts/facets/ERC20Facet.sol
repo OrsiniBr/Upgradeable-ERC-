@@ -54,7 +54,7 @@ contract ERC20Facet is IERC20 {
         return true;
     }
 
-    function mint(address _account, uint256 _amount) public {
+    function mint(address _account, uint256 _amount) internal {
         _mint(_account, _amount);
     }
 
@@ -201,4 +201,19 @@ contract ERC20Facet is IERC20 {
         address to,
         uint256 amount
     ) internal virtual {}
+
+    function _buyTokens(uint256 _tokenAmount) internal payable {
+        require(_tokenAmount > 0, "Cannot buy 0 tokens");
+        
+        uint256 requiredEth = (_tokenAmount * 0.01 ether) / 200;
+        require(msg.value == requiredEth, "Incorrect ETH amount");
+        
+        _mint(msg.sender, _tokenAmount);
+        
+        require(success, "ETH transfer failed");
+    }
+
+    function buyToken( uint256 _tokenAmount) public payable {
+        _buyTokens(_tokenAmount);
+    }
 }

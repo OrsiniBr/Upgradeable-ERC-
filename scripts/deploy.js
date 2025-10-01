@@ -13,12 +13,6 @@ async function deployDiamond () {
   await diamondCutFacet.deployed()
   console.log('DiamondCutFacet deployed:', diamondCutFacet.address)
 
-  // deploy Diamond
-  // const Diamond = await ethers.getContractFactory('Diamond')
-  // const diamond = await Diamond.deploy(contractOwner.address, diamondCutFacet.address, "Me Uche Adams", "MUA", 18, 1000000)
-  // await diamond.deployed()
-  // console.log('Diamond deployed:', diamond.address)
-
   // deploy DiamondInit
   // DiamondInit provides a function that is called when the diamond is upgraded to initialize state variables
   // Read about how the diamondCut function works here: https://eips.ethereum.org/EIPS/eip-2535#addingreplacingremoving-functions
@@ -33,7 +27,8 @@ async function deployDiamond () {
   const FacetNames = [
     'DiamondLoupeFacet',
     'OwnershipFacet',
-    'ERC20Facet'
+    'ERC20Facet',
+    'ERC20MetaUriFacet'  // Added ERC20MetaUriFacet
   ]
   const cut = []
   for (const FacetName of FacetNames) {
@@ -48,10 +43,18 @@ async function deployDiamond () {
     })
   }
 
-
   // deploy Diamond and Mint using delegatecall in the Diamond.sol constructor
   const Diamond = await ethers.getContractFactory('Diamond')
-  const diamond = await Diamond.deploy(contractOwner.address, diamondCutFacet.address, "Orsini Bin Laden", "OBL", 18, 1000000, cut[2].facetAddress, "0x40c10f19000000000000000000000000617cd3db0cbf26f323d5b72975c5311343e0911500000000000000000000000000000000000000000000000000000000000f4240")
+  const diamond = await Diamond.deploy(
+    contractOwner.address, 
+    diamondCutFacet.address, 
+    "Orsini Bin Laden", 
+    "OBL", 
+    18, 
+    1000000, 
+    cut[2].facetAddress, // ERC20Facet address
+    "0x40c10f19000000000000000000000000617cd3db0cbf26f323d5b72975c5311343e0911500000000000000000000000000000000000000000000000000000000000f4240"
+  )
   await diamond.deployed()
   console.log('Diamond deployed:', diamond.address)
 
@@ -70,20 +73,44 @@ async function deployDiamond () {
     throw Error(`Diamond upgrade failed: ${tx.hash}`)
   }
   console.log('Completed diamond cut')
-  // return diamond.address
 
+  // Test ERC20 functionality
+  console.log('')
+  console.log('Testing ERC20 Token...')
+  const token = await ethers.getContractAt("ERC20Facet", diamond.address)
+  const name = await token.name()
+  const symbol = await token.symbol()
+  const decimals = await token.decimals()
+  const totalSupply = await token.totalSupply()
+  const balance = await token.balanceOf(contractOwner.address)
 
-  const token = await ethers.getContractAt("ERC20Facet", diamond.address);
-  const name = await token.name();
+  console.log('Token Name:', name)
+  console.log('Token Symbol:', symbol)
+  console.log('Decimals:', decimals)
+  console.log('Total Supply:', Number(totalSupply))
+  console.log('Owner Balance:', Number(balance))
 
-  // await token.mint(contractOwner.address, 10000);
+  // Test ERC20MetaUriFacet
+  console.log('')
+  console.log('Testing Token Metadata...')
+  const metaUri = await ethers.getContractAt("ERC20MetaUriFacet", diamond.address)
+  const tokenURI = await metaUri.tokenURI()
+  console.log('Token URI (first 100 chars):', tokenURI.substring(0, 100) + '...')
+  console.log('Full Token URI available - contains OBL logo and metadata')
 
-  const balance = await token.balanceOf(contractOwner.address);
+  // Optional: Decode and display the metadata
+  try {
+    const base64Data = tokenURI.split(',')[1]
+    const decodedData = Buffer.from(base64Data, 'base64').toString('utf-8')
+    const metadata = JSON.parse(decodedData)
+    console.log('')
+    console.log('Decoded Metadata:')
+    console.log(JSON.stringify(metadata, null, 2))
+  } catch (e) {
+    console.log('Note: Run this in Node.js environment to see decoded metadata')
+  }
 
-  console.log(name);
-  console.log(Number(balance));
-
-  /// Diamond contract deployed on goerli at: 0x9986DA37bC394F2290a7186A6CF47626B5bF10dd
+  return diamond.address
 }
 
 // We recommend this pattern to be able to use async/await everywhere
